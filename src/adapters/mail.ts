@@ -17,8 +17,9 @@ class GmailMailer implements Mailer {
   /** Reads UNSEEN INBOX mail that arrived after `since`; marks each seen after the handler stores it. Older unread mail is never touched. */
   async poll(since: Date, handle: (m: Inbound) => Promise<void>) {
     const client = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, auth: { user: env.gmailUser, pass: env.gmailPass }, logger: false });
-    let n = 0; await client.connect();
+    let n = 0;
     try {
+      await client.connect();
       const lock = await client.getMailboxLock('INBOX');
       try {
         const uids = (await client.search({ seen: false, since }, { uid: true })) || [];
@@ -35,7 +36,8 @@ class GmailMailer implements Mailer {
           await client.messageFlagsAdd([r.uid], ['\\Seen'], { uid: true }); n++;
         }
       } finally { lock.release(); }
-    } finally { await client.logout().catch(() => {}); }
+    } catch (e: any) { throw new Error(`IMAP: ${e.message}${e.responseText ? ' — ' + e.responseText : ''}${e.authenticationFailed ? ' (login refused)' : ''}`); }
+    finally { await client.logout().catch(() => {}); }
     return n;
   }
 }
