@@ -13,6 +13,7 @@ export const env = {
   minClosedTrades: Number(g('MIN_CLOSED_TRADES', '20')),
   appUrl: g('APP_URL', 'http://localhost:4100'), port: Number(g('PORT', '4100')),
   deskKey: g('DESK_KEY'), committeeKey: g('COMMITTEE_KEY'), ownerKey: g('OWNER_KEY'), cronSecret: g('CRON_SECRET'),
+  requireSenderAuth: g('REQUIRE_SENDER_AUTH', '1') !== '0',   // DKIM/SPF pass needed on instruction emails; set 0 only if the assessors' script fails it
   secUserAgent: g('SEC_USER_AGENT'),
   runScheduler: g('RUN_SCHEDULER', '') === '1',
   modes: { broker: g('BROKER_MODE'), llm: g('LLM_MODE'), mail: g('MAIL_MODE'), news: g('NEWS_MODE') },

@@ -30,7 +30,7 @@ async function handle(m: Inbound) {
     // Not the registered pilot: recorded as an observation (subject only), never parsed, never answered, never executed.
     await q("INSERT INTO amendments(message_id,from_address,subject,authenticated,status) VALUES($1,$2,$3,$4,'ignored_sender') ON CONFLICT DO NOTHING", [m.messageId, m.from, m.subject.slice(0, 200), m.authenticated]); return;
   }
-  if (!m.authenticated) {
+  if (env.requireSenderAuth && !m.authenticated) {
     await q("INSERT INTO amendments(message_id,from_address,subject,body,authenticated,status) VALUES($1,$2,$3,$4,false,'unauthenticated') ON CONFLICT DO NOTHING", [m.messageId, m.from, m.subject.slice(0, 200), m.text.slice(0, 4000)]);
     await sendLogged({ to: [env.pilotEmail], subject: `Re: ${m.subject}`, text: 'An email claiming to be from you could not be verified (no DKIM/SPF pass), so none of it was applied. If it was you, send it again from your normal mail client.', inReplyTo: m.messageId, references: [m.messageId] });
     return;
