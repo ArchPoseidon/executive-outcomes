@@ -1,6 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import feedsJson from '../../config/feeds.json' with { type: 'json' };
 import { env, useReal } from '../env.js';
 import { addDays, now, zonedToUtc } from '../clock.js';
 import { extractTickers, normCompany, stripHtml } from '../core/text.js';
@@ -47,7 +46,7 @@ export async function resolveTicker(title: string, body = ''): Promise<{ ticker:
   return { ticker: null };
 }
 
-const feeds = JSON.parse(readFileSync(fileURLToPath(new URL('../../config/feeds.json', import.meta.url)), 'utf8')) as Record<'wire' | 'aggregator', { name: string; url: string }[]>;
+const feeds = feedsJson as Record<'wire' | 'aggregator', { name: string; url: string }[]>;
 const ymd = (d: string) => d.replace(/-/g, '');
 const qtr = (d: string) => Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1;
 

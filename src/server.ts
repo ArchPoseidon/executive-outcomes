@@ -29,6 +29,7 @@ const wrap = (fn: express.RequestHandler): express.RequestHandler => (req, res, 
 
 export function makeApp() {
   const app = express();
+  if (process.env.VERCEL) app.use((_q, _s, next) => { bootstrap().then(() => next(), next); });   // schema/priors once per cold start
   app.use(express.json({ limit: '100kb' }));
   app.get('/healthz', wrap(async (_req, res) => { await q('SELECT 1'); res.json({ ok: true }); }));
   app.get('/api/public', wrap(async (_req, res) => res.json(await publicStrip())));
@@ -58,9 +59,11 @@ export function makeApp() {
   return app;
 }
 
+const app = makeApp();
+export default app;
+
 async function main() {
   await bootstrap();
-  const app = makeApp();
   app.listen(env.port, () => console.log(`[server] http://localhost:${env.port}  (keys ${keysOn() ? 'ON' : 'OFF — open access'})`));
   if (env.runScheduler) startScheduler(); else console.log('[scheduler] off (set RUN_SCHEDULER=1 to run jobs in this process)');
 }

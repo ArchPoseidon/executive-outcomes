@@ -1,12 +1,11 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import macroJson from '../../config/macro.json' with { type: 'json' };
 import { kvGet, kvSet } from '../db.js';
 import { now } from '../clock.js';
 import { useReal } from '../env.js';
 import { JobFn } from './util.js';
 
 interface MacroState { ok: boolean; checkedAt: string; strictDates: string[]; source: string; error?: string }
-const fallback = () => (JSON.parse(readFileSync(fileURLToPath(new URL('../../config/macro.json', import.meta.url)), 'utf8')).strictDates as string[]);
+const fallback = () => macroJson.strictDates as string[];
 /** Strict (thresholds +0.05) on CPI / FOMC / jobs-report days, and whenever the calendar is stale or failing: the safe fallback is the stricter setting. */
 export async function isMacroStrict(date: string): Promise<boolean> {
   const s = await kvGet<MacroState | null>('macro', null);
