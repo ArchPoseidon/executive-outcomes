@@ -56,16 +56,23 @@ export class AlpacaBroker implements Broker {
       return rows[n - 1]?.date ?? addTradingDays(date, n);
     } catch { return addTradingDays(date, n); }
   }
-  async snapshots(symbols: string[]) {
-    const out = new Map<string, Snap>();
-    for (let i = 0; i < symbols.length; i += 200) {
-      const chunk = symbols.slice(i, i + 200);
-      const r = await http(`${this.D}/stocks/snapshots?symbols=${encodeURIComponent(chunk.join(','))}&feed=${env.alpacaFeed}`, { headers: this.h });
+  private async snapChunk(chunk: string[], out: Map<string, Snap>): Promise<void> {
+    if (!chunk.length) return;
+    try {
+      const r = await http(`${this.D}/stocks/snapshots?symbols=${encodeURIComponent(chunk.join(','))}&feed=${env.alpacaFeed}`, { headers: this.h, retries: 0 });
       for (const [s, v] of Object.entries<any>(r)) {
         const price = v.latestTrade?.p ?? v.minuteBar?.c ?? v.dailyBar?.c; const prev = v.prevDailyBar;
         if (price && prev) out.set(s, { price, prevClose: prev.c, prevVolume: prev.v, open: v.dailyBar?.o ?? null });
       }
+    } catch (e) {
+      if (chunk.length === 1) return;                 // one unknown/odd symbol is dropped, never allowed to sink the batch
+      const mid = chunk.length >> 1; await this.snapChunk(chunk.slice(0, mid), out); await this.snapChunk(chunk.slice(mid), out);
     }
+  }
+  async snapshots(symbols: string[]) {
+    const out = new Map<string, Snap>();
+    const ok = [...new Set(symbols)].filter((s) => /^[A-Z]{1,5}(\.[A-Z])?$/.test(s));
+    for (let i = 0; i < ok.length; i += 100) await this.snapChunk(ok.slice(i, i + 100), out);
     return out;
   }
   async avgVolume20(symbols: string[]) {
