@@ -62,3 +62,7 @@ export async function prevCloseEquity(startingCapital: number): Promise<number> 
   const r = await one<{ equity: number }>("SELECT equity FROM snapshots WHERE kind='close' ORDER BY at DESC LIMIT 1"); return r?.equity ?? startingCapital;
 }
 export { db };
+
+import { getMailer, Outgoing } from '../adapters/mail.js';
+/** Send and remember the Message-ID, so our own mail arriving back in the monitored inbox is never read as an instruction. */
+export async function sendLogged(m: Outgoing) { const id = await getMailer().send(m); await q('INSERT INTO sent_mail(message_id,subject) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, m.subject.slice(0, 200)]); return id; }

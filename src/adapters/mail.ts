@@ -5,14 +5,15 @@ import { env, useReal } from '../env.js';
 
 export interface Outgoing { to: string[]; subject: string; text: string; inReplyTo?: string; references?: string[] }
 export interface Inbound { messageId: string; inReplyTo: string | null; from: string; subject: string; text: string; authenticated: boolean; date?: Date }
-export interface Mailer { name: string; send(m: Outgoing): Promise<void>; poll(since: Date, handle: (m: Inbound) => Promise<void>): Promise<number> }
+export interface Mailer { name: string; send(m: Outgoing): Promise<string>; poll(since: Date, handle: (m: Inbound) => Promise<void>): Promise<number> }
 
 let smtp: ReturnType<typeof nodemailer.createTransport> | null = null;
 class GmailMailer implements Mailer {
   name = 'gmail';
   async send(m: Outgoing) {
     smtp ??= nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, pool: true, maxConnections: 2, auth: { user: env.gmailUser, pass: env.gmailPass } });
-    await smtp.sendMail({ from: `Executive Outcomes <${env.gmailUser}>`, to: m.to, subject: m.subject, text: m.text, inReplyTo: m.inReplyTo, references: m.references });
+    const info = await smtp.sendMail({ from: `Executive Outcomes <${env.gmailUser}>`, to: m.to, subject: m.subject, text: m.text, inReplyTo: m.inReplyTo, references: m.references });
+    return String(info.messageId);
   }
   /** Reads UNSEEN INBOX mail that arrived after `since`; marks each seen after the handler stores it. Older unread mail is never touched. */
   async poll(since: Date, handle: (m: Inbound) => Promise<void>) {
@@ -44,7 +45,7 @@ class GmailMailer implements Mailer {
 /** Console mailer for demo/tests: records what would have been sent; inbox is an in-memory queue. */
 export class ConsoleMailer implements Mailer {
   name = 'console'; sent: Outgoing[] = []; inbox: Inbound[] = [];
-  async send(m: Outgoing) { this.sent.push(m); }
+  async send(m: Outgoing) { this.sent.push(m); return `<console-${this.sent.length}@local>`; }
   async poll(_s: Date, handle: (m: Inbound) => Promise<void>) { const batch = this.inbox.splice(0); for (const m of batch) await handle(m); return batch.length; }
 }
 let inst: Mailer | null = null;

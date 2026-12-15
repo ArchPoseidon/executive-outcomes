@@ -1,9 +1,8 @@
 import { q, one } from '../db.js';
-import { getMailer } from '../adapters/mail.js';
 import { getLLM } from '../adapters/llm.js';
 import { env, reportRecipients } from '../env.js';
 import { now } from '../clock.js';
-import { JobFn, currentPolicy, recordCost } from './util.js';
+import { JobFn, currentPolicy, recordCost, sendLogged } from './util.js';
 import { core } from '../views.js';
 import { getBroker } from '../adapters/broker.js';
 
@@ -37,7 +36,7 @@ export const reportPreopen: JobFn = async (tradeDate) => {
   const body = [text, '', '— THE NUMBERS —', facts, '', `Dashboard: ${env.appUrl}`, 'Paper-trading pilot on a simulated account holding no real money. Not investment advice.'].join('\n');
   const to = reportRecipients();
   if (!to.length) return { state: 'degraded', detail: 'no REPORT_TO / PILOT_EMAIL set' };
-  await getMailer().send({ to, subject, text: body });
+  await sendLogged({ to, subject, text: body });
   await q('INSERT INTO reports(trade_date,subject,body_text,sent_at,recipients) VALUES($1,$2,$3,$4,$5) ON CONFLICT(trade_date) DO UPDATE SET sent_at=$4, subject=$2, body_text=$3', [tradeDate, subject, body, now(), to.join(',')]);
   return { items: queued.length, detail: `sent to ${to.length} recipient${to.length > 1 ? 's' : ''}` };
 };

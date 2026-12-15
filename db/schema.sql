@@ -67,3 +67,4 @@ CREATE TABLE IF NOT EXISTS families (
 );
 CREATE TABLE IF NOT EXISTS kv (key text PRIMARY KEY, value jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE trades ADD COLUMN IF NOT EXISTS trust_at_entry numeric;
+CREATE TABLE IF NOT EXISTS sent_mail (message_id text PRIMARY KEY, subject text, sent_at timestamptz NOT NULL DEFAULT now());

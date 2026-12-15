@@ -4,7 +4,7 @@ import { getLLM } from '../adapters/llm.js';
 import { env } from '../env.js';
 import { now } from '../clock.js';
 import { applyInstructions, Applied, Refused, Policy } from '../core/policy.js';
-import { JobFn, currentPolicy, mustCloseBy, recordCost } from './util.js';
+import { JobFn, currentPolicy, mustCloseBy, recordCost, sendLogged } from './util.js';
 import { etDate } from '../clock.js';
 
 const fmt = (v: unknown) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'none') : String(v));
@@ -24,6 +24,7 @@ export function replyText(applied: Applied[], refused: Refused[], unsupported: s
 
 async function handle(m: Inbound) {
   if (await one('SELECT 1 FROM amendments WHERE message_id=$1', [m.messageId])) return;
+  if (await one('SELECT 1 FROM sent_mail WHERE message_id=$1', [m.messageId])) return;   // our own report/reply coming back
   const mailer = getMailer();
   if (!env.pilotEmail || m.from !== env.pilotEmail) {
     // Not the registered pilot: recorded as an observation (subject only), never parsed, never answered, never executed.
@@ -31,7 +32,7 @@ async function handle(m: Inbound) {
   }
   if (!m.authenticated) {
     await q("INSERT INTO amendments(message_id,from_address,subject,body,authenticated,status) VALUES($1,$2,$3,$4,false,'unauthenticated') ON CONFLICT DO NOTHING", [m.messageId, m.from, m.subject.slice(0, 200), m.text.slice(0, 4000)]);
-    await mailer.send({ to: [env.pilotEmail], subject: `Re: ${m.subject}`, text: 'An email claiming to be from you could not be verified (no DKIM/SPF pass), so none of it was applied. If it was you, send it again from your normal mail client.', inReplyTo: m.messageId, references: [m.messageId] });
+    await sendLogged({ to: [env.pilotEmail], subject: `Re: ${m.subject}`, text: 'An email claiming to be from you could not be verified (no DKIM/SPF pass), so none of it was applied. If it was you, send it again from your normal mail client.', inReplyTo: m.messageId, references: [m.messageId] });
     return;
   }
   const llm = getLLM(); const { parse, usage } = await llm.parseAmendment(m.subject, m.text); await recordCost('amendment parsing', usage, null);
@@ -44,7 +45,7 @@ async function handle(m: Inbound) {
   if (policy.maxHoldDays < before.maxHoldDays) for (const t of await q<any>("SELECT id, trade_date, must_close_by FROM trades WHERE status IN ('open','submitted')")) {
     const nd = await mustCloseBy(t.trade_date, policy.maxHoldDays); if (nd < new Date(t.must_close_by)) await q('UPDATE trades SET must_close_by=$2 WHERE id=$1', [t.id, nd]);
   }
-  await getMailer().send({ to: [env.pilotEmail], subject: `Re: ${m.subject}`, text: replyText(applied, refused, parse.unsupported, policy), inReplyTo: m.messageId, references: [m.messageId] });
+  await sendLogged({ to: [env.pilotEmail], subject: `Re: ${m.subject}`, text: replyText(applied, refused, parse.unsupported, policy), inReplyTo: m.messageId, references: [m.messageId] });
   await q('UPDATE amendments SET reply_sent=true WHERE message_id=$1', [m.messageId]);
 }
 
