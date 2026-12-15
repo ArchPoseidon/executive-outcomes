@@ -5,6 +5,7 @@ import { q } from './db.js';
 import { bootstrap } from './bootstrap.js';
 import { deskView, familyView, ownerView, publicStrip, scorecard } from './views.js';
 import { JOBS, run } from './jobs/index.js';
+import { tick } from './jobs/tick.js';
 import { startScheduler } from './scheduler.js';
 
 type Role = 'desk' | 'committee' | 'owner' | 'open' | null;
@@ -52,7 +53,9 @@ export function makeApp() {
   // For external schedulers (cron-job.org etc.) when the app is hosted somewhere without a long-running process.
   app.all('/api/cron/:job', wrap(async (req, res) => {
     if (!env.cronSecret || (req.query.secret ?? req.get('x-cron-secret')) !== env.cronSecret) return res.status(401).json({ error: 'bad secret' });
-    const job = String(req.params.job); if (!JOBS[job]) return res.status(404).json({ error: 'unknown job' });
+    const job = String(req.params.job);
+    if (job === 'tick') return res.json(await tick());   // the single 5-minute trigger: decides which jobs are due
+    if (!JOBS[job]) return res.status(404).json({ error: 'unknown job' });
     res.json(await run(job, 'cron'));
   }));
   app.use(express.static(fileURLToPath(new URL('../public', import.meta.url)), { extensions: ['html'] }));

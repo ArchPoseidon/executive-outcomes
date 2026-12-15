@@ -106,3 +106,22 @@ describe('offline amendment parser', () => {
     expect(r.instructions.map((i) => [i.field, i.value])).toEqual([['maxHoldDays', 2], ['maxEntriesPerDay', 3]]); expect(r.unsupported.length).toBe(1);
   });
 });
+
+import { dueJobs } from '../src/jobs/tick.js';
+describe('single-trigger scheduler', () => {
+  const ist = (d: string, hm: string) => zonedToUtc(d, hm, 'Asia/Kolkata');
+  it('runs each daily job once, at or after its time, and catches up a missed tick', () => {
+    expect(dueJobs(ist('2026-12-16', '18:32'), {})).toContain('ingest');
+    expect(dueJobs(ist('2026-12-16', '18:32'), {})).not.toContain('classify');
+    expect(dueJobs(ist('2026-12-16', '18:52'), {})).toEqual(expect.arrayContaining(['ingest', 'classify']));   // missed ticks caught up
+    expect(dueJobs(ist('2026-12-16', '18:52'), { ingest: ist('2026-12-16', '18:31') })).not.toContain('ingest');
+    expect(dueJobs(ist('2026-12-16', '20:07'), {})).toContain('place_entries');
+    expect(dueJobs(ist('2026-12-16', '12:00'), {})).not.toContain('report_preopen');
+  });
+  it('runs interval jobs only when stale and exits only in market hours', () => {
+    expect(dueJobs(ist('2026-12-16', '21:00'), { manage_exits: ist('2026-12-16', '20:50') })).not.toContain('manage_exits');
+    expect(dueJobs(ist('2026-12-16', '21:06'), { manage_exits: ist('2026-12-16', '20:50') })).toContain('manage_exits');
+    expect(dueJobs(ist('2026-12-16', '11:00'), {})).not.toContain('manage_exits');
+    expect(dueJobs(ist('2026-12-17', '01:00'), {})).toContain('manage_exits');
+  });
+});
