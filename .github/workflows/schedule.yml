@@ -1,0 +1,38 @@
+# Vercel has no always-on process, so GitHub Actions calls each job on the IST schedule (cron below is UTC).
+# Jobs are idempotent: a late or duplicated trigger never double-trades or double-sends.
+name: schedule
+on:
+  workflow_dispatch:
+    inputs: { job: { description: job name, required: true } }
+  schedule:
+    - cron: '*/15 * * * *'      # poll_inbox
+    - cron: '5 * * * *'         # macro_calendar
+    - cron: '20 * * * *'        # link_check
+    - cron: '0 13 * * 1-5'      # ingest          18:30 IST
+    - cron: '15 13 * * 1-5'     # classify        18:45 IST
+    - cron: '35 13 * * 1-5'     # risk_gate       19:05 IST
+    - cron: '45 13 * * 1-5'     # report_preopen  19:15 IST
+    - cron: '35 14 * * 1-5'     # place_entries   20:05 IST
+    - cron: '*/15 14-21 * * 1-5' # manage_exits   market hours
+    - cron: '10 21 * * 1-5'     # reconcile       02:40 IST
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger jobs due now
+        env: { APP_URL: '${{ secrets.APP_URL }}', CRON_SECRET: '${{ secrets.CRON_SECRET }}', EVENT: '${{ github.event.schedule }}', MANUAL: '${{ github.event.inputs.job }}' }
+        run: |
+          call() { curl -sS --max-time 290 -X POST "$APP_URL/api/cron/$1?secret=$CRON_SECRET" -w " [$1 %{http_code}]\n" || echo "[$1 failed]"; }
+          if [ -n "$MANUAL" ]; then call "$MANUAL"; exit 0; fi
+          case "$EVENT" in
+            '*/15 * * * *') call poll_inbox ;;
+            '5 * * * *') call macro_calendar ;;
+            '20 * * * *') call link_check ;;
+            '0 13 * * 1-5') call ingest ;;
+            '15 13 * * 1-5') call classify ;;
+            '35 13 * * 1-5') call risk_gate ;;
+            '45 13 * * 1-5') call report_preopen ;;
+            '35 14 * * 1-5') call place_entries ;;
+            '*/15 14-21 * * 1-5') call manage_exits ;;
+            '10 21 * * 1-5') call reconcile ;;
+          esac

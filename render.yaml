@@ -1,0 +1,29 @@
+# Render blueprint: one always-on web service that serves the dashboard AND runs the IST job schedule in-process.
+services:
+  - type: web
+    name: executive-outcomes
+    runtime: node
+    plan: starter
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npx tsx src/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - { key: RUN_SCHEDULER, value: "1" }
+      - { key: NODE_VERSION, value: "22" }
+      - { key: DATABASE_URL, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: ALPACA_KEY_ID, sync: false }
+      - { key: ALPACA_SECRET_KEY, sync: false }
+      - { key: GMAIL_USER, sync: false }
+      - { key: GMAIL_APP_PASSWORD, sync: false }
+      - { key: PILOT_EMAIL, sync: false }
+      - { key: REPORT_TO, sync: false }
+      - { key: SEC_USER_AGENT, sync: false }
+      - { key: APP_URL, sync: false }
+      - { key: DESK_KEY, sync: false }
+      - { key: COMMITTEE_KEY, sync: false }
+      - { key: OWNER_KEY, sync: false }
+      - { key: FAMILIES, sync: false }
+      - { key: PILOT_START, value: "2026-12-14" }
+      - { key: PILOT_END, value: "2026-12-18" }

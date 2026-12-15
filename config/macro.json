@@ -1,0 +1,2 @@
+{ "note": "Fallback list used only if the live calendar is unreachable. FOMC decision days from the Fed's published 2026 schedule; add CPI/jobs dates if you want them here too.",
+  "strictDates": ["2026-01-28","2026-03-18","2026-04-29","2026-06-17","2026-07-29","2026-09-16","2026-10-28","2026-12-09"] }

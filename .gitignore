@@ -1,0 +1,9 @@
+node_modules
+.env
+.env.*
+!.env.example
+.pgdata
+.pgdata-demo
+dist
+*.log
+.vercel

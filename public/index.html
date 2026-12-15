@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Executive Outcomes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="sample" id="modebar" hidden></div>
+
+<div id="landing" class="on">
+  <canvas id="tubes"></canvas>
+  <div class="lnav">
+    <div class="logo">Executive<i>·</i>Outcomes</div>
+    <span class="sp"></span>
+    <button class="enter" data-go="desk">Open the desk</button>
+  </div>
+  <div class="hero">
+    <h1><span>An autonomous desk</span><span>that shows its working.</span></h1>
+    <p>Executive Outcomes reads company filings and newswires before the US open, takes a position only when it can name the reason, and writes that reason down where the committee can check it. Every number on every screen traces back, in two clicks, to the sentence of news that caused it.</p>
+    <div class="doors">
+      <button class="door" data-go="desk"><b>Investment desk</b><em>Karthik — full blotter and audit</em></button>
+      <button class="door" data-go="mandate"><b>Mandate scorecard</b><em>Committee — rules and evidence</em></button>
+      <button class="door" data-go="family"><b>Family statement</b><em>Point of contact — your share</em></button>
+      <button class="door" data-go="owner"><b>Owner summary</b><em>Mr Anand — the headline</em></button>
+    </div>
+  </div>
+  <div class="strip" id="strip"></div>
+  <div class="hint">Move the pointer · click to recolour</div>
+</div>
+
+<div id="app">
+  <aside>
+    <a class="logo" href="#" id="homelink">Executive<i>·</i>Outcomes</a>
+    <div class="navg">DESK</div>
+    <button id="nav-desk" data-go="desk">Investment desk</button>
+    <button id="nav-mandate" data-go="mandate">Mandate scorecard</button>
+    <div class="navg">REPORTING</div>
+    <button id="nav-family" data-go="family">Family statement</button>
+    <button id="nav-owner" data-go="owner">Owner summary</button>
+    <div class="mkt" id="mkt"></div>
+  </aside>
+  <main>
+    <div class="view" id="v-desk"></div>
+    <div class="view" id="v-mandate"></div>
+    <div class="view" id="v-family"></div>
+    <div class="view" id="v-owner"></div>
+  </main>
+</div>
+
+<dialog id="keydlg">
+  <form method="dialog" id="keyform">
+    <b id="keytitle">Access key</b>
+    <p class="t3" style="font-size:12.5px;margin:6px 0 0">Enter the key you were given for this page.</p>
+    <input id="keyin" type="password" autocomplete="off" aria-label="Access key">
+    <div class="err" id="keyerr"></div>
+    <div class="row"><button type="button" class="enter" id="keycancel">Cancel</button><button class="enter" id="keyok" style="border-color:var(--teal)">Open</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/app.js"></script>
+<script type="module">
+  try {
+    const { default: TubesCursor } = await import('https://cdn.jsdelivr.net/npm/threejs-components@0.0.30/build/cursors/tubes1.min.js');
+    const canvas = document.getElementById('tubes');
+    const app = TubesCursor(canvas, { tubes: { colors: ['#39B49A', '#8B7CF2', '#C68A2C'], lights: { intensity: 220, colors: ['#39B49A', '#8B7CF2', '#E45C79', '#2E8AF0'] } } });
+    const rnd = (n) => Array.from({ length: n }, () => '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'));
+    document.body.addEventListener('click', (e) => {
+      if (!document.getElementById('landing').classList.contains('on') || e.target.closest('button,a')) return;
+      app.tubes.setColors(rnd(3)); app.tubes.setLightsColors(rnd(4));
+    });
+  } catch (e) { /* decorative only: the page works without it */ }
+</script>
+</body>
+</html>

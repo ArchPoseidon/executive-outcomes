@@ -1,0 +1,43 @@
+{
+  "name": "executive-outcomes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "tsx src/server.ts",
+    "migrate": "tsx scripts/migrate.ts",
+    "job": "tsx scripts/job.ts",
+    "demo": "tsx scripts/demo.ts",
+    "check": "tsx scripts/check.ts",
+    "test": "vitest run",
+    "lint": "tsc --noEmit",
+    "dev:demo": "node scripts/dev.mjs --demo",
+    "test:int": "tsx scripts/demo.ts",
+    "smoke:order": "tsx scripts/smoke-order.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.9.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "imapflow": "^2.15.0",
+    "mailparser": "^3.15.5",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "^26.6.12",
+    "@types/node-cron": "^3.0.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

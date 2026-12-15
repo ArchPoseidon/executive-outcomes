@@ -1,0 +1,12 @@
+{
+  "wire": [
+    { "name": "PR Newswire", "url": "https://www.prnewswire.com/rss/news-releases-list.rss" },
+    { "name": "Business Wire", "url": "https://feed.businesswire.com/rss/home/?rss=G1QFDERJXkJeEFpRWQ==" }
+  ],
+  "aggregator": [
+    { "name": "Google News Business", "url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en" },
+    { "name": "MarketWatch", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories" },
+    { "name": "CNBC Finance", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10001147" },
+    { "name": "Seeking Alpha", "url": "https://seekingalpha.com/market_currents.xml" }
+  ]
+}
