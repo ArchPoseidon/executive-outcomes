@@ -8,7 +8,7 @@ export interface Inbound { messageId: string; inReplyTo: string | null; from: st
 export interface Mailer { name: string; send(m: Outgoing): Promise<string>; poll(since: Date, handle: (m: Inbound) => Promise<void>): Promise<number> }
 
 let smtp: ReturnType<typeof nodemailer.createTransport> | null = null;
-class GmailMailer implements Mailer {
+export class GmailMailer implements Mailer {
   name = 'gmail';
   async send(m: Outgoing) {
     smtp ??= nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, pool: true, maxConnections: 2, auth: { user: env.gmailUser, pass: env.gmailPass } });

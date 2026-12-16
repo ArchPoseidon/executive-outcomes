@@ -15,7 +15,10 @@
     "dev:demo": "node scripts/dev.mjs --demo",
     "test:int": "tsx scripts/demo.ts",
     "smoke:order": "tsx scripts/smoke-order.ts",
-    "schema": "node -e \"const fs=require('fs');fs.writeFileSync('src/schema.ts','// GENERATED from db/schema.sql by npm run schema\\nexport const SCHEMA_SQL = '+JSON.stringify(fs.readFileSync('db/schema.sql','utf8'))+';\\n')\""
+    "schema": "node -e \"const fs=require('fs');fs.writeFileSync('src/schema.ts','// GENERATED from db/schema.sql by npm run schema\\nexport const SCHEMA_SQL = '+JSON.stringify(fs.readFileSync('db/schema.sql','utf8'))+';\\n')\"",
+    "session": "tsx scripts/session.ts",
+    "e2e": "tsx evals/e2e.eval.ts",
+    "eval": "tsx evals/classify.eval.ts && tsx evals/email.eval.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

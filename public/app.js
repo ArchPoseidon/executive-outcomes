@@ -85,8 +85,8 @@ async function load(v) {
   show(v); const el = $('#v-' + v);
   if (!state.cache[v]) el.innerHTML = '<div class="wrap t3">Loading…</div>';
   try {
-    const data = await api(v === 'family' ? (state.familyToken ? `/api/family/${encodeURIComponent(state.familyToken)}` : '/api/family') : `/api/${v}`);
-    state.cache[v] = data; renderMode(data.mode); ({ desk, mandate, family, owner }[v])(el, data); sidebar(data);
+    const data = await api(v === 'family' ? (state.familyToken ? `/api/family/${encodeURIComponent(state.familyToken)}` : state.familyId ? `/api/family-by-id/${state.familyId}` : '/api/family') : `/api/${v}`);
+    state.cache[v] = data; renderMode(data.mode); ({ desk, mandate, family, owner }[v])(el, data); if (v === 'family') familyPicker(el); sidebar(data);
   } catch (e) { el.innerHTML = `<div class="wrap"><div class="banner">${esc(e.message)}</div></div>`; if (v === 'family') { state.familyToken = ''; sessionStorage.removeItem('eo_f'); } }
 }
 function renderMode(m) {
@@ -252,6 +252,15 @@ function mandate(el, d) {
 }
 
 /* ───────── FAMILY ───────── */
+async function familyPicker(el) {
+  if (state.familyToken) return;   // a family opened by its private link sees only its own statement
+  try {
+    const a = await api('/api/families'); const box = document.createElement('div'); box.className = 'wrap';
+    box.innerHTML = `<h2>All families <em>pick one to open its statement</em></h2><div class="card"><table><thead><tr><th>Family</th><th class="r">Units</th><th class="r">Share of pool</th><th class="r">Value today</th><th class="r">Change</th><th></th></tr></thead><tbody>${a.families.map((f) => `<tr><td>${esc(f.name)}</td><td class="r n">${f.units.toLocaleString()}</td><td class="r n">${f.sharePct.toFixed(2)}%</td><td class="r n">${usd(f.value)}</td><td class="r n ${cls(f.change)}">${sgn$(f.change)} (${f.changePct >= 0 ? '+' : ''}${f.changePct.toFixed(2)}%)</td><td><button class="runbtn" data-fid="${f.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`;
+    el.prepend(box);
+    box.querySelectorAll('[data-fid]').forEach((b) => b.onclick = () => { state.familyId = b.dataset.fid; load('family'); });
+  } catch { /* picker is optional */ }
+}
 function family(el, d) {
   const s = d.stats; const maxC = Math.max(1, d.cash, ...d.positions.map((p) => p.value));
   el.innerHTML = `<div class="top"><h1>The ${esc(d.name)}</h1><span class="sub">Statement for the point of contact</span><span class="sp"></span><span class="pill">${d.units.toLocaleString()} of ${d.pool.toLocaleString()} units</span></div>

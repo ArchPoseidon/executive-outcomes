@@ -17,7 +17,7 @@ export const env = {
   secUserAgent: g('SEC_USER_AGENT'),
   runScheduler: g('RUN_SCHEDULER', '') === '1',
   modes: { broker: g('BROKER_MODE'), llm: g('LLM_MODE'), mail: g('MAIL_MODE'), news: g('NEWS_MODE') },
-  maxClassify: Number(g('MAX_CLASSIFY', '30')), minDollarVolume: Number(g('MIN_DOLLAR_VOLUME', '2000000')),
+  maxClassify: Number(g('MAX_CLASSIFY', '100')), minDollarVolume: Number(g('MIN_DOLLAR_VOLUME', '2000000')),
 };
 export const useReal = {
   broker: () => env.modes.broker !== 'fake' && !!env.alpacaKey && !!env.alpacaSecret,

@@ -3,9 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { env } from './env.js';
 import { q } from './db.js';
 import { bootstrap } from './bootstrap.js';
-import { deskView, familyView, ownerView, publicStrip, scorecard } from './views.js';
+import { deskView, familyView, familiesList, ownerView, publicStrip, scorecard } from './views.js';
 import { JOBS, run } from './jobs/index.js';
 import { tick } from './jobs/tick.js';
+import { runSession } from './jobs/session.js';
 import { startScheduler } from './scheduler.js';
 
 type Role = 'desk' | 'committee' | 'owner' | 'open' | null;
@@ -45,6 +46,8 @@ export function makeApp() {
   app.get('/api/mandate', allow('desk', 'committee'), wrap(async (_req, res) => res.json(await scorecard())));
   app.get('/api/owner', allow('desk', 'committee', 'owner'), wrap(async (_req, res) => res.json(await ownerView())));
   // Family statements are private to one family: the unguessable token in the link is the credential.
+  app.get('/api/families', allow('desk', 'committee'), wrap(async (_req, res) => res.json(await familiesList())));
+  app.get('/api/family-by-id/:id', allow('desk', 'committee'), wrap(async (req, res) => { const v = await familyView(`id:${Number(req.params.id) || 0}`); v ? res.json(v) : res.status(404).json({ error: 'Family not found' }); }));
   app.get('/api/family', wrap(async (_req, res) => { const v = await familyView('default'); v ? res.json(v) : res.status(404).json({ error: 'No family registered' }); }));
   app.get('/api/family/:token', wrap(async (req, res) => { const v = await familyView(String(req.params.token)); v ? res.json(v) : res.status(404).json({ error: 'Statement not found' }); }));
   app.post('/api/jobs/:job', allow('desk'), wrap(async (req, res) => {
@@ -57,7 +60,9 @@ export function makeApp() {
   app.all('/api/cron/:job', wrap(async (req, res) => {
     if (!env.cronSecret || (req.query.secret ?? req.get('x-cron-secret')) !== env.cronSecret) return res.status(401).json({ error: 'bad secret' });
     const job = String(req.params.job);
-    if (job === 'tick') return res.json(await tick());   // the single 5-minute trigger: decides which jobs are due
+    if (job === 'tick') return res.json(await tick());
+    if (job === 'session') return res.json(await runSession('cron'));   // whole session in order, no scheduler needed
+   // the single 5-minute trigger: decides which jobs are due
     if (!JOBS[job]) return res.status(404).json({ error: 'unknown job' });
     res.json(await run(job, 'cron'));
   }));

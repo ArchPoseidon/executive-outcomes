@@ -50,7 +50,7 @@ const feeds = feedsJson as Record<'wire' | 'aggregator', { name: string; url: st
 const ymd = (d: string) => d.replace(/-/g, '');
 const qtr = (d: string) => Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1;
 
-class LiveNews implements News {
+export class LiveNews implements News {
   name = 'live';
   async collect(tradeDate: string, sinceDate: string) {
     const items: RawItem[] = []; const failures: string[] = [];

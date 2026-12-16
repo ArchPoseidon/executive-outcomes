@@ -122,7 +122,7 @@ export async function scorecard() {
 
 export async function familyView(token: string) {
   // No token (or 'default') shows the representative family, so the Family tab opens without a private link; a real token still shows that family.
-  const f = token && token !== 'default' ? await one<any>('SELECT * FROM families WHERE token=$1', [token]) : await one<any>('SELECT * FROM families ORDER BY id LIMIT 1'); if (!f) return null;
+  const f = /^id:\d+$/.test(token) ? await one<any>('SELECT * FROM families WHERE id=$1', [Number(token.slice(3))]) : token && token !== 'default' ? await one<any>('SELECT * FROM families WHERE token=$1', [token]) : await one<any>('SELECT * FROM families ORDER BY id LIMIT 1'); if (!f) return null;
   const c = await core(); const pool = Number(process.env.POOL_UNITS ?? '14000'); const share = num(f.units) / pool;
   const perUnit = c.equity / pool; const start = env.startingCapital / pool;
   const cost = await costView(c.closed.length);
@@ -143,3 +143,11 @@ export async function publicStrip() {
   return { equity: c.equity, retPct: c.retPct, vsSpy: c.vsSpy, closed: c.closed.length, target: env.minClosedTrades, sourced: all.w, trades: all.n, interventions: iv, mode: modeInfo() };
 }
 void isTradingDayLocal; void getBroker; export type { Policy };
+
+/** Every family at a glance (desk/committee view): units, share of the pool, current value and change since the start. */
+export async function familiesList() {
+  const c = await core(); const pool = Number(process.env.POOL_UNITS ?? '14000');
+  const rows = await q<any>('SELECT id,name,units FROM families ORDER BY id');
+  return { pool, equity: c.equity, families: rows.map((f) => { const share = num(f.units) / pool; return { id: f.id, name: f.name, units: num(f.units), sharePct: share * 100, value: c.equity * share, change: (c.equity - env.startingCapital) * share, changePct: c.retPct }; }),
+    unallocatedUnits: Math.max(0, pool - rows.reduce((a, f) => a + num(f.units), 0)) };
+}
