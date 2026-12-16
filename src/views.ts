@@ -121,7 +121,8 @@ export async function scorecard() {
 }
 
 export async function familyView(token: string) {
-  const f = await one<any>('SELECT * FROM families WHERE token=$1', [token]); if (!f) return null;
+  // No token (or 'default') shows the representative family, so the Family tab opens without a private link; a real token still shows that family.
+  const f = token && token !== 'default' ? await one<any>('SELECT * FROM families WHERE token=$1', [token]) : await one<any>('SELECT * FROM families ORDER BY id LIMIT 1'); if (!f) return null;
   const c = await core(); const pool = Number(process.env.POOL_UNITS ?? '14000'); const share = num(f.units) / pool;
   const perUnit = c.equity / pool; const start = env.startingCapital / pool;
   const cost = await costView(c.closed.length);

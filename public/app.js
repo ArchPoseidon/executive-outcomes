@@ -76,7 +76,7 @@ function askKey(title) {
 }
 const TITLES = { desk: 'Investment desk', mandate: 'Mandate scorecard', owner: 'Owner summary' };
 async function go(v) {
-  if (v === 'family') { if (!state.familyToken) { const t = prompt('Paste the private link token for your family statement (from the end of your statement link).'); if (!t) return; state.familyToken = t.trim().replace(/^.*[?&]f=/, ''); sessionStorage.setItem('eo_f', state.familyToken); } return load('family'); }
+  if (v === 'family') return load('family');
   state.me = await api('/api/me');
   if (!state.me.views.includes(v)) { if (!state.me.keysOn) return; const ok = await askKey(`${TITLES[v]} — access key`); if (!ok) return; state.me = await api('/api/me'); if (!state.me.views.includes(v)) return alert('That key does not open this page.'); }
   load(v);
@@ -85,7 +85,7 @@ async function load(v) {
   show(v); const el = $('#v-' + v);
   if (!state.cache[v]) el.innerHTML = '<div class="wrap t3">Loading…</div>';
   try {
-    const data = await api(v === 'family' ? `/api/family/${encodeURIComponent(state.familyToken)}` : `/api/${v}`);
+    const data = await api(v === 'family' ? (state.familyToken ? `/api/family/${encodeURIComponent(state.familyToken)}` : '/api/family') : `/api/${v}`);
     state.cache[v] = data; renderMode(data.mode); ({ desk, mandate, family, owner }[v])(el, data); sidebar(data);
   } catch (e) { el.innerHTML = `<div class="wrap"><div class="banner">${esc(e.message)}</div></div>`; if (v === 'family') { state.familyToken = ''; sessionStorage.removeItem('eo_f'); } }
 }

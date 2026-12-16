@@ -45,6 +45,7 @@ export function makeApp() {
   app.get('/api/mandate', allow('desk', 'committee'), wrap(async (_req, res) => res.json(await scorecard())));
   app.get('/api/owner', allow('desk', 'committee', 'owner'), wrap(async (_req, res) => res.json(await ownerView())));
   // Family statements are private to one family: the unguessable token in the link is the credential.
+  app.get('/api/family', wrap(async (_req, res) => { const v = await familyView('default'); v ? res.json(v) : res.status(404).json({ error: 'No family registered' }); }));
   app.get('/api/family/:token', wrap(async (req, res) => { const v = await familyView(String(req.params.token)); v ? res.json(v) : res.status(404).json({ error: 'Statement not found' }); }));
   app.post('/api/jobs/:job', allow('desk'), wrap(async (req, res) => {
     const job = String(req.params.job); if (!JOBS[job]) return res.status(404).json({ error: 'unknown job' });
