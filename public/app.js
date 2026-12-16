@@ -113,7 +113,7 @@ const OUT = { Target: 'ok', Stop: 'bad', Time: 'wn', Trailing: 'ok' };
 function desk(el, d) {
   const c = d.core; const f = d.funnel; const pol = d.policy;
   const chips = { open: ['Open', 'open'], closed: ['Closed', ''], queued: ['Queued', ''], submitted: ['Submitted', 'open'], cancelled: ['Cancelled', 'bad'] };
-  const canRun = state.me && (state.me.role === 'desk' || state.me.role === 'open');
+  const canRun = state.me && state.me.role === 'desk';
   el.innerHTML = `
   <div class="top"><h1>Investment desk</h1><span class="sub">${d.lastRun ? `last job finished ${dmhm(d.lastRun)} IST` : 'no jobs have run yet'}</span><span class="sp"></span>
     <span class="pill ${d.healthy ? 'live' : 'bad'}">${d.healthy ? 'All jobs healthy' : 'A job has failed'}</span><span class="pill">Day ${c.day} of ${c.total}</span></div>

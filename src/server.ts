@@ -48,6 +48,8 @@ export function makeApp() {
   app.get('/api/family', wrap(async (_req, res) => { const v = await familyView('default'); v ? res.json(v) : res.status(404).json({ error: 'No family registered' }); }));
   app.get('/api/family/:token', wrap(async (req, res) => { const v = await familyView(String(req.params.token)); v ? res.json(v) : res.status(404).json({ error: 'Statement not found' }); }));
   app.post('/api/jobs/:job', allow('desk'), wrap(async (req, res) => {
+    // With no desk key the dashboard is public; a manual run would then be open to anyone and would count as a human intervention. Refuse it.
+    if (!env.deskKey) return res.status(403).json({ error: 'Manual runs are disabled while the dashboard is open (no DESK_KEY set). Jobs run on the schedule.' });
     const job = String(req.params.job); if (!JOBS[job]) return res.status(404).json({ error: 'unknown job' });
     res.json(await run(job, 'manual'));   // counted as a human intervention on the scorecard
   }));
